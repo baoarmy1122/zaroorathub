@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zaroorat Hub — Har Zaroorat Ek Jagah</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; }
+    body { background: #eef2f7; color: #111827; padding-bottom: 78px; }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #ffffff;
+      padding: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    .brand-title { font-size: 21px; font-weight: 700; letter-spacing: 0.3px; }
+    .brand-sub { font-size: 12px; color: #bfdbfe; margin-top: 3px; }
+    .brand-by { font-size: 11px; color: #fde68a; font-weight: 600; margin-top: 2px; }
+
+    .container { max-width: 680px; margin: 14px auto; padding: 0 12px; }
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e5e7eb;
+    }
+
+    .filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px; }
+    select, input, textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      color: #111827;
+    }
+    textarea { min-height: 75px; resize: vertical; }
+
+    .cat-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+
+    .post-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    .loc-tag { font-size: 12px; color: #475569; font-weight: 600; }
+    .post-title { font-size: 16px; font-weight: 700; margin: 4px 0; }
+    .post-desc { font-size: 13px; color: #374151; line-height: 1.45; margin-bottom: 8px; }
+    .post-img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      border: 1px solid #e2e8f0;
+    }
+    .post-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .price-tag { font-size: 13px; font-weight: 700; color: #047857; }
+    .action-btns { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: none;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-primary { background: #1d4ed8; color: #fff; }
+    .btn-wa { background: #15803d; color: #fff; }
+    .btn-light { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
+    .toggle-row { display: flex; gap: 8px; margin-bottom: 10px; }
+
+    .calc-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px; margin-top: 10px; }
+    .calc-total { font-size: 20px; font-weight: 800; color: #1e3a8a; margin-top: 6px; }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border-top: 1px solid #cbd5e1;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 30;
+    }
+    .nav-btn {
+      padding: 10px 4px;
+      background: none;
+      border: none;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+    }
+    .nav-btn.active { color: #1d4ed8; background: #eff6ff; }
+    .hidden { display: none; }
+    .toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-title">Zaroorat Hub</div>
+    <div class="brand-sub">Har Zaroorat Ek Jagah • Pakistan &amp; Global</div>
+    <div class="brand-by">App by Bao Zeeshan</div>
+  </header>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <div class="container">
+    <section id="tab-feed">
+      <div class="card">
+        <div class="filter-grid">
+          <div>
+            <label for="filterHub">1. Main Hub / Region</label>
+            <select id="filterHub" onchange="populateAreas('filterHub', 'filterArea', true); renderPosts();"></select>
+          </div>
+          <div>
+            <label for="filterArea">2. City / Tehsil / Town</label>
+            <select id="filterArea" onchange="renderPosts();"></select>
+          </div>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <label for="searchInput">Search (Job, Worker, Bike, Rishta, ya Area)</label>
+          <input id="searchInput" placeholder="Maslan: Order Booker, Bike, Phool Nagar, Pattoki, Okara..." oninput="renderPosts();" />
+        </div>
+
+        <label>Category</label>
+        <div id="categoryPills" class="cat-pills"></div>
+      </div>
+
+      <div id="postsList"></div>
+    </section>
+
+    <section id="tab-post" class="hidden">
+      <div class="card">
+        <h3 style="margin-bottom:10px;">Nayi Zaroorat Post Karein</h3>
+        <div class="filter-grid">
+          <div>
+            <label for="postHub">Main Hub</label>
+            <select id="postHub" onchange="populateAreas('postHub', 'postArea', false);"></select>
+          </div>
+          <div>
+            <label for="postArea">City / Tehsil / Town</label>
+            <select id="postArea"></select>
+          </div>
+        </div>
+
+        <label for="postCat">Category</label>
+        <select id="postCat" style="margin-bottom:10px;">
+          <option value="Jobs">Jobs</option>
+          <option value="Workers">Workers</option>
+          <option value="Rishta">Rishta</option>
+          <option value="Buy & Sell">Buy &amp; Sell</option>
+          <option value="Urgent Need">Urgent Need</option>
+        </select>
+
+        <label for="postTitle">Title / Zaroorat</label>
+        <input id="postTitle" placeholder="Maslan: Order Booker chahiye ya Bike sale" style="margin-bottom:10px;" />
+
+        <label for="postPrice">Budget / Price / Salary</label>
+        <input id="postPrice" placeholder="Maslan: Rs. 45,000/mahina ya Rs. 118,000" style="margin-bottom:10px;" />
+
+        <label for="postPhone">WhatsApp / Phone Number (Optional)</label>
+        <input id="postPhone" placeholder="Maslan: 03001234567" style="margin-bottom:10px;" />
+
+        <label for="postDesc">Tafseel</label>
+        <textarea id="postDesc" placeholder="Mukammal detail likhein..." style="margin-bottom:10px;"></textarea>
+
+        <label>Tasveer Lagana Chahte Hain?</label>
+        <div class="toggle-row">
+          <button type="button" id="btnNoPhoto" class="btn btn-primary" onclick="setPhotoMode(false)">Nahi (No)</button>
+          <button type="button" id="btnYesPhoto" class="btn btn-light" onclick="setPhotoMode(true)">Haan (Pic Lagayein)</button>
+        </div>
+
+        <div id="photoBox" class="hidden" style="margin-bottom:10px;">
+          <input type="file" id="photoInput" accept="image/*" onchange="previewPhoto(event)" />
+          <img id="photoPreview" class="post-img hidden" alt="Preview" />
+        </div>
+
+        <button type="button" class="btn btn-primary" style="width:100%;" onclick="addPost()">Post Publish Karein</button>
+      </div>
+    </section>
+
+    <section id="tab-saved" class="hidden">
+      <div class="card">
+        <h3>Mehfooz (Saved) Posts</h3>
+        <p style="font-size:12px;color:#475569;margin-top:4px;">Jo posts aap ne save ki hain woh yahan mehfooz rahengi.</p>
+      </div>
+      <div id="savedList"></div>
+    </section>
+
+    <section id="tab-calc" class="hidden">
+      <div class="card">
+        <h3>Earning Estimator (1 Lakh Installs)</h3>
+        <label for="installsInput" style="margin-top:10px;">Total Installs</label>
+        <input type="number" id="installsInput" value="100000" min="1000" step="5000" oninput="calcEarning()" style="margin-bottom:10px;" />
+
+        <label for="activePct">Daily Active Users (%)</label>
+        <input type="number" id="activePct" value="20" min="1" max="100" oninput="calcEarning()" style="margin-bottom:10px;" />
+
+        <div class="calc-box">
+          <div id="calcBreakdown" style="font-size:13px;line-height:1.6;"></div>
+          <div id="calcTotal" class="calc-total"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-feed" onclick="switchTab('feed')">Feed</button>
+    <button class="nav-btn" id="nav-post" onclick="switchTab('post')">+ Post</button>
+    <button class="nav-btn" id="nav-saved" onclick="switchTab('saved')">Saved (<span id="savedCount">0</span>)</button>
+    <button class="nav-btn" id="nav-calc" onclick="switchTab('calc')">Earning</button>
+  </nav>
+
+  <script>
+    const LOCATIONS = {
+      "Lahore Region": [
+        "Lahore", "Bhai Pheru", "Manga Mandi", "Sundar", "Raiwind", "Shahdara",
+        "Model Town", "Gulberg", "Johar Town", "Township", "Cantt", "Kot Radha Kishan"
+      ],
+      "Kasur & Okara Belt": [
+        "Kasur", "Phool Nagar", "Pattoki", "Chunian", "Okara", "Depalpur",
+        "Renala Khurd", "Haveli Lakha", "Basirpur", "Mustafabad"
+      ],
+      "Gujranwala & Sialkot Belt": [
+        "Gujranwala", "Sialkot", "Gujrat", "Wazirabad", "Daska", "Sambrial",
+        "Pasrur", "Kamoke", "Hafizabad", "Mandi Bahauddin", "Narowal", "Shakargarh"
+      ],
+      "Faisalabad & Sargodha Belt": [
+        "Faisalabad", "Jaranwala", "Samundri", "Tandlianwala", "Chiniot", "Jhang",
+        "Sargodha", "Bhalwal", "Shahpur", "Khushab", "Mianwali", "Bhakkar"
+      ],
+      "Multan & South Punjab": [
+        "Multan", "Shujabad", "Khanewal", "Mian Channu", "Vehari", "Burewala",
+        "Mailsi", "Bahawalpur", "Hasilpur", "Ahmedpur East", "Bahawalnagar", "Chishtian",
+        "Fort Abbas", "Lodhran", "Rahim Yar Khan", "Sadiqabad", "Liaquatpur",
+        "Dera Ghazi Khan", "Taunsa", "Muzaffargarh", "Kot Addu", "Layyah", "Rajanpur", "Sahiwal", "Chichawatni"
+      ],
+      "Islamabad & Rawalpindi": [
+        "Islamabad", "Rawalpindi", "Taxila", "Wah Cantt", "Gujar Khan",
+        "Kahuta", "Murree", "Attock", "Hasan Abdal", "Fateh Jang", "Chakwal", "Talagang", "Jhelum"
+      ],
+      "Sindh": [
+        "Karachi Central", "Gulshan-e-Iqbal", "Clifton / DHA", "Korangi", "Malir",
+        "North Nazimabad", "Orangi Town", "Landhi", "Hyderabad", "Latifabad", "Qasimabad",
+        "Sukkur", "Larkana", "Nawabshah (Shaheed Benazirabad)", "Mirpurkhas",
+        "Khairpur", "Jacobabad", "Shikarpur", "Dadu", "Thatta", "Badin", "Umerkot", "Ghotki"
+      ],
+      "Khyber Pakhtunkhwa (KPK)": [
+        "Peshawar", "Mardan", "Swabi", "Nowshera", "Charsadda", "Abbottabad",
+        "Mansehra", "Haripur", "Swat (Mingora)", "Buner", "Dir Lower", "Dir Upper",
+        "Kohat", "Hangu", "Bannu", "Lakki Marwat", "Dera Ismail Khan", "Chitral"
+      ],
+      "Balochistan": [
+        "Quetta", "Gwadar", "Turbat", "Khuzdar", "Chaman", "Hub",
+        "Zhob", "Loralai", "Sibi", "Dera Murad Jamali", "Pishin", "Mastung", "Nushki"
+      ],
+      "AJK & Gilgit-Baltistan": [
+        "Muzaffarabad", "Mirpur", "Rawalakot", "Kotli", "Bagh",
+        "Gilgit", "Skardu", "Hunza", "Chilas", "Ghizer"
+      ],
+      "Global / Overseas": [
+        "Dubai / UAE", "Riyadh / Jeddah (KSA)", "Doha (Qatar)", "London / UK",
+        "New York / USA", "Toronto / Canada", "Oman / Bahrain"
+      ]
+    };
+
+    const CATEGORIES = ["All", "Jobs", "Workers", "Rishta", "Buy & Sell", "Urgent Need"];
+    const STORAGE_POSTS_KEY = "zaroorat_hub_posts_v2";
+    const STORAGE_SAVED_KEY = "zaroorat_hub_saved_v2";
+
+    const DEFAULT_POSTS = [
+      {
+        id: 1,
+        hub: "Kasur & Okara Belt",
+        area: "Phool Nagar",
+        cat: "Jobs",
+        title: "Experienced FMCG Order Booker Required",
+        price: "Rs. 45,000 + Incentives",
+        phone: "03001234567",
+        desc: "Phool Nagar, Bhai Pheru aur aas-paas ke market route ke liye mehnati order booker chahiye.",
+        img: ""
+      },
+      {
+        id: 2,
+        hub: "Kasur & Okara Belt",
+        area: "Pattoki",
+        cat: "Workers",
+        title: "2 Loader / Helper Workers Needed",
+        price: "Rs. 1,400 / Dihari",
+        phone: "03011234567",
+        desc: "Pattoki godam aur route loading ke liye foran 2 kaam karne wale workers chahiyein.",
+        img: ""
+      },
+      {
+        id: 3,
+        hub: "Lahore Region",
+        area: "Manga Mandi",
+        cat: "Buy & Sell",
+        title: "Honda CD 70 Model 2023 For Sale",
+        price: "Rs. 118,000",
+        phone: "03211234567",
+        desc: "Saaf suthri bike, documents clear, Manga Mandi mein check ki ja sakti hai.",
+        img: ""
+      },
+      {
+        id: 4,
+        hub: "Kasur & Okara Belt",
+        area: "Okara",
+        cat: "Urgent Need",
+        title: "Okara Se Sundar Tak Commercial Van Chahiye",
+        price: "Rs. 12,000 Negotiable",
+        phone: "03331234567",
+        desc: "Kal subah saman shift karne ke liye reliable van driver chahiye.",
+        img: ""
+      },
+      {
+        id: 5,
+        hub: "Sindh",
+        area: "Gulshan-e-Iqbal",
+        cat: "Rishta",
+        title: "Educated Family Proposal — BS / Business Background",
+        price: "Verified Family Profile",
+        phone: "",
+        desc: "Karachi mein settled shareef aur parha likha rishta matloob (sirf serious families rabta karein).",
+        img: ""
+      }
+    ];
+
+    let activeCategory = "All";
+    let photoEnabled = false;
+    let uploadedPhotoData = "";
+    let posts = loadPosts();
+    let savedIds = loadSaved();
+
+    function loadPosts() {
+      try {
+        const raw = localStorage.getItem(STORAGE_POSTS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        }
+      } catch (e) {}
+      return [...DEFAULT_POSTS];
+    }
+
+    function loadSaved() {
+      try {
+        const raw = localStorage.getItem(STORAGE_SAVED_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_POSTS_KEY, JSON.stringify(posts));
+        localStorage.setItem(STORAGE_SAVED_KEY, JSON.stringify(savedIds));
+      } catch (e) {}
+    }
+
+    function formatWhatsAppLink(phone, title) {
+      if (!phone) return "";
+      let digits = phone.replace(/\D/g, "");
+      if (digits.startsWith("0")) digits = "92" + digits.slice(1);
+      if (!digits.startsWith("92") && digits.length === 10) digits = "92" + digits;
+      const text = encodeURIComponent("Assalam-o-Alaikum, Zaroorat Hub par aap ki post ke baray mein baat karni thi: " + title);
+      return `https://wa.me/${digits}?text=${text}`;
+    }
+
+    function init() {
+      const hubSelects = ["filterHub", "postHub"];
+      hubSelects.forEach((id, idx) => {
+        const sel = document.getElementById(id);
+        sel.innerHTML = "";
+        if (idx === 0) {
+          const allOpt = document.createElement("option");
+          allOpt.value = "ALL";
+          allOpt.textContent = "All Hubs (Pakistan & Global)";
+          sel.appendChild(allOpt);
+        }
+        Object.keys(LOCATIONS).forEach(hub => {
+          const opt = document.createElement("option");
+          opt.value = hub;
+          opt.textContent = hub;
+          sel.appendChild(opt);
+        });
+      });
+
+      populateAreas("filterHub", "filterArea", true);
+      populateAreas("postHub", "postArea", false);
+      document.getElementById("savedCount").textContent = savedIds.length;
+      renderCategoryPills();
+      renderPosts();
+      renderSaved();
+      calcEarning();
+    }
+
+    function populateAreas(hubId, areaId, includeAll) {
+      const hub = document.getElementById(hubId).value;
+      const areaSel = document.getElementById(areaId);
+      areaSel.innerHTML = "";
+
+      if (includeAll) {
+        const allOpt = document.createElement("option");
+        allOpt.value = "ALL";
+        allOpt.textContent = "All Cities / Tehsils / Towns";
+        areaSel.appendChild(allOpt);
+      }
+
+      if (hub === "ALL") {
+        Object.values(LOCATIONS).flat().forEach(area => {
+          const opt = document.createElement("option");
+          opt.value = area;
+          opt.textContent = area;
+          areaSel.appendChild(opt);
+        });
+      } else {
+        (LOCATIONS[hub] || []).forEach(area => {
+          const opt = document.createElement("option");
+          opt.value = area;
+          opt.textContent = area;
+          areaSel.appendChild(opt);
+        });
+      }
+    }
+
+    function renderCategoryPills() {
+      const wrap = document.getElementById("categoryPills");
+      wrap.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pill" + (activeCategory === cat ? " active" : "");
+        btn.textContent = cat;
+        btn.onclick = () => {
+          activeCategory = cat;
+          renderCategoryPills();
+          renderPosts();
+        };
+        wrap.appendChild(btn);
+      });
+    }
+
+    function getFilteredPosts() {
+      const hub = document.getElementById("filterHub").value;
+      const area = document.getElementById("filterArea").value;
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+
+      return posts.filter(p => {
+        const hubOk = hub === "ALL" || p.hub === hub;
+        const areaOk = area === "ALL" || p.area === area;
+        const catOk = activeCategory === "All" || p.cat === activeCategory;
+        const searchOk = !q || (
+          (p.title || "").toLowerCase().includes(q) ||
+          (p.desc || "").toLowerCase().includes(q) ||
+          (p.area || "").toLowerCase().includes(q) ||
+          (p.cat || "").toLowerCase().includes(q)
+        );
+        return hubOk && areaOk && catOk && searchOk;
+      });
+    }
+
+    function renderPosts() {
+      const list = document.getElementById("postsList");
+      const items = getFilteredPosts();
+      if (!items.length) {
+        list.innerHTML = '<div class="card"><p style="font-size:13px;color:#475569;">Is search, location ya category mein abhi koi post nahi mili.</p></div>';
+        return;
+      }
+      list.innerHTML = items.map(p => cardHTML(p)).join("");
+    }
+
+    function cardHTML(p) {
+      const isSaved = savedIds.includes(p.id);
+      const waUrl = formatWhatsAppLink(p.phone, p.title);
+      return `
+        <div class="card">
+          <div class="post-top">
+            <span class="badge">${p.cat}</span>
+            <span class="loc-tag">${p.area} (${p.hub})</span>
+          </div>
+          <div class="post-title">${p.title}</div>
+          <div class="post-desc">${p.desc}</div>
+          ${p.img ? `<img src="${p.img}" class="post-img" alt="Post photo" />` : ""}
+          <div class="post-footer">
+            <span class="price-tag">${p.price}</span>
+            <div class="action-btns">
+              <button class="btn btn-light" onclick="toggleSave(${p.id})">${isSaved ? "Saved ✓" : "Save"}</button>
+              ${waUrl
+                ? `<a class="btn btn-wa" href="${waUrl}" target="_blank" rel="noopener">WhatsApp</a>`
+                : `<button class="btn btn-primary" onclick="showToast('Rabta request bhej di gayi hai')">Rabta</button>`
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setPhotoMode(yes) {
+      photoEnabled = yes;
+      document.getElementById("btnNoPhoto").className = "btn " + (!yes ? "btn-primary" : "btn-light");
+      document.getElementById("btnYesPhoto").className = "btn " + (yes ? "btn-primary" : "btn-light");
+      document.getElementById("photoBox").classList.toggle("hidden", !yes);
+      if (!yes) {
+        uploadedPhotoData = "";
+        document.getElementById("photoInput").value = "";
+        document.getElementById("photoPreview").classList.add("hidden");
+      }
+    }
+
+    function previewPhoto(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedPhotoData = reader.result;
+        const img = document.getElementById("photoPreview");
+        img.src = uploadedPhotoData;
+        img.classList.remove("hidden");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function addPost() {
+      const hub = document.getElementById("postHub").value;
+      const area = document.getElementById("postArea").value;
+      const cat = document.getElementById("postCat").value;
+      const title = document.getElementById("postTitle").value.trim();
+      const price = document.getElementById("postPrice").value.trim() || "Mutabiq-e-BaatChet";
+      const phone = document.getElementById("postPhone").value.trim();
+      const desc = document.getElementById("postDesc").value.trim();
+
+      if (!title || !desc) {
+        showToast("Barah-e-karam Title aur Tafseel likhein");
+        return;
+      }
+
+      posts.unshift({
+        id: Date.now(),
+        hub,
+        area,
+        cat,
+        title,
+        price,
+        phone,
+        desc,
+        img: photoEnabled ? uploadedPhotoData : ""
+      });
+
+      saveState();
+      document.getElementById("postTitle").value = "";
+      document.getElementById("postPrice").value = "";
+      document.getElementById("postPhone").value = "";
+      document.getElementById("postDesc").value = "";
+      setPhotoMode(false);
+      switchTab("feed");
+      renderPosts();
+      showToast("Aap ki post publish aur save ho gayi!");
+    }
+
+    function toggleSave(id) {
+      if (savedIds.includes(id)) {
+        savedIds = savedIds.filter(x => x !== id);
+        showToast("Post Saved se hata di gayi");
+      } else {
+        savedIds.push(id);
+        showToast("Post Saved mein mehfooz ho gayi");
+      }
+      saveState();
+      document.getElementById("savedCount").textContent = savedIds.length;
+      renderPosts();
+      renderSaved();
+    }
+
+    function renderSaved() {
+      const wrap = document.getElementById("savedList");
+      const savedPosts = posts.filter(p => savedIds.includes(p.id));
+      if (!savedPosts.length) {
+        wrap.innerHTML = '<div class="card"><p style="font-size:13px;color:#475569;">Abhi koi post save nahi ki gayi.</p></div>';
+        return;
+      }
+      wrap.innerHTML = savedPosts.map(p => cardHTML(p)).join("");
+    }
+
+    function calcEarning() {
+      const installs = Math.max(0, Number(document.getElementById("installsInput").value) || 0);
+      const activePct = Math.min(100, Math.max(0, Number(document.getElementById("activePct").value) || 0));
+      const dau = Math.round(installs * (activePct / 100));
+
+      const adsMonthly = Math.round(dau * 4.5);
+      const boostMonthly = Math.round(installs * 0.75);
+      const verifyMonthly = Math.round(installs * 0.45);
+      const totalMonthly = adsMonthly + boostMonthly + verifyMonthly;
+
+      document.getElementById("calcBreakdown").innerHTML = `
+        Rozana Active Users (DAU): <b>${dau.toLocaleString()}</b><br/>
+        Ads (Estimated): <b>Rs. ${adsMonthly.toLocaleString()} / mahina</b><br/>
+        Urgent / Top Boosts: <b>Rs. ${boostMonthly.toLocaleString()} / mahina</b><br/>
+        Verified Badges: <b>Rs. ${verifyMonthly.toLocaleString()} / mahina</b>
+      `;
+      document.getElementById("calcTotal").textContent =
+        `Andaztan Kul Aamdani: Rs. ${totalMonthly.toLocaleString()} / mahina`;
+    }
+
+    function switchTab(tab) {
+      ["feed", "post", "saved", "calc"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+        document.getElementById("nav-" + t).classList.toggle("active", t === tab);
+      });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
+    }
+
+    init();
+  </script>
+</body>
+</html>
