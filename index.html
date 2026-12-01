@@ -6,7 +6,7 @@
   <title>Zaroorat Hub — Har Zaroorat Ek Jagah</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; }
-    body { background: #eef2f7; color: #111827; padding-bottom: 82px; }
+    body { background: #eef2f7; color: #111827; padding-bottom: 84px; }
     header {
       background: linear-gradient(135deg, #0f172a, #1e3a8a);
       color: #ffffff;
@@ -56,7 +56,7 @@
     }
     .pill.active { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
 
-    .post-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .post-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
     .badge {
       display: inline-block;
       font-size: 11px;
@@ -65,6 +65,11 @@
       border-radius: 6px;
       background: #dbeafe;
       color: #1e40af;
+    }
+    .badge-sold {
+      background: #fee2e2;
+      color: #991b1b;
+      margin-left: 6px;
     }
     .loc-tag { font-size: 12px; color: #475569; font-weight: 600; }
     .post-title { font-size: 16px; font-weight: 700; margin: 4px 0; }
@@ -82,10 +87,10 @@
     .price-tag { font-size: 13px; font-weight: 700; color: #047857; }
     .action-btns { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .btn {
-      padding: 9px 12px;
+      padding: 8px 11px;
       border-radius: 8px;
       border: none;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       text-decoration: none;
@@ -94,13 +99,20 @@
     .btn-primary { background: #1d4ed8; color: #fff; }
     .btn-wa { background: #15803d; color: #fff; }
     .btn-light { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
+    .btn-warn { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
     .btn-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
     .toggle-row { display: flex; gap: 8px; margin-bottom: 10px; }
 
-    .dp-wrap { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+    .profile-header-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .dp-wrap { display: flex; align-items: center; gap: 12px; }
     .dp-avatar {
-      width: 78px;
-      height: 78px;
+      width: 74px;
+      height: 74px;
       border-radius: 50%;
       object-fit: cover;
       background: #e2e8f0;
@@ -108,23 +120,27 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 700;
       color: #1e3a8a;
       overflow: hidden;
       flex-shrink: 0;
     }
     .dp-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .status-pill {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      background: #dcfce7;
-      color: #166534;
-      margin-top: 4px;
+    .edit-icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
     }
+    .edit-icon-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
 
     .bottom-nav {
       position: fixed;
@@ -207,7 +223,7 @@
 
     <section id="tab-post" class="hidden">
       <div class="card">
-        <h3 style="margin-bottom:10px;">Nayi Zaroorat Post Karein</h3>
+        <h3 id="postFormHeading" style="margin-bottom:10px;">Nayi Zaroorat Post Karein</h3>
         <div class="filter-grid">
           <div>
             <label for="postHub">Main Hub</label>
@@ -251,7 +267,10 @@
           <img id="photoPreview" class="post-img hidden" alt="Preview" />
         </div>
 
-        <button type="button" class="btn btn-primary" style="width:100%;" onclick="addPost()">Post Publish Karein</button>
+        <div class="action-btns">
+          <button type="button" id="btnSubmitPost" class="btn btn-primary" style="flex:1;" onclick="addOrUpdatePost()">Post Publish Karein</button>
+          <button type="button" id="btnCancelEditPost" class="btn btn-light hidden" onclick="cancelEditPost()">Cancel</button>
+        </div>
       </div>
     </section>
 
@@ -265,46 +284,54 @@
 
     <section id="tab-profile" class="hidden">
       <div class="card">
-        <div class="dp-wrap">
-          <div class="dp-avatar" id="dpCircle">ZH</div>
-          <div>
-            <h3 id="profileDisplayTitle">Apni Profile Banayein / Login Karein</h3>
-            <div id="profileStatusText" style="font-size:12px;color:#475569;margin-top:2px;">Country code, phone number aur password likhein</div>
-            <div id="profileBadgeBox" class="hidden"><span class="status-pill">Profile Active</span></div>
+        <div class="profile-header-box">
+          <div class="dp-wrap">
+            <div class="dp-avatar" id="dpCircle">ZH</div>
+            <div>
+              <h3 id="profileDisplayTitle">Profile Banayein / Login</h3>
+              <div id="profileStatusText" style="font-size:12px;color:#475569;margin-top:2px;">Number aur password darj karein</div>
+            </div>
+          </div>
+          <button type="button" id="btnEditProfilePencil" class="edit-icon-btn hidden" title="Edit Profile" onclick="toggleProfileEditForm()">
+            <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+          </button>
+        </div>
+
+        <div id="profileFormBox" style="margin-top:14px;">
+          <label for="dpInput">DP / Profile Picture (Optional)</label>
+          <input type="file" id="dpInput" accept="image/*" onchange="handleDpUpload(event)" style="margin-bottom:10px;" />
+
+          <label for="profName">Aap Ka Naam</label>
+          <input id="profName" placeholder="Maslan: Zeeshan" style="margin-bottom:10px;" />
+
+          <label for="profCity">Shehar / Area</label>
+          <input id="profCity" placeholder="Maslan: Phool Nagar" style="margin-bottom:10px;" />
+
+          <label for="profPhone">Country Code &amp; Phone Number</label>
+          <div class="phone-row">
+            <select id="profCountryCode">
+              <option value="+92">🇵🇰 +92 (PK)</option>
+              <option value="+971">🇦🇪 +971 (UAE)</option>
+              <option value="+966">🇸🇦 +966 (KSA)</option>
+              <option value="+974">🇶🇦 +974 (QA)</option>
+              <option value="+44">🇬🇧 +44 (UK)</option>
+              <option value="+1">🇺🇸 +1 (US/CA)</option>
+              <option value="+91">🇮🇳 +91 (IN)</option>
+            </select>
+            <input id="profPhone" type="tel" placeholder="3001234567" />
+          </div>
+
+          <label for="profPassword">Apna Password Banayein / Darj Karein</label>
+          <input id="profPassword" type="password" placeholder="Kam az kam 4 characters ka password" style="margin-bottom:12px;" />
+
+          <div class="action-btns">
+            <button type="button" class="btn btn-primary" style="flex:1;" onclick="saveOrLoginProfile()">Save / Login Profile</button>
+            <button type="button" id="btnLogout" class="btn btn-danger hidden" onclick="logoutProfile()">Logout</button>
           </div>
         </div>
-
-        <label for="dpInput">DP / Profile Picture (Optional)</label>
-        <input type="file" id="dpInput" accept="image/*" onchange="handleDpUpload(event)" style="margin-bottom:10px;" />
-
-        <label for="profName">Aap Ka Naam</label>
-        <input id="profName" placeholder="Maslan: Zeeshan" style="margin-bottom:10px;" />
-
-        <label for="profCity">Shehar / Area</label>
-        <input id="profCity" placeholder="Maslan: Phool Nagar" style="margin-bottom:10px;" />
-
-        <label for="profPhone">Country Code &amp; Phone Number</label>
-        <div class="phone-row">
-          <select id="profCountryCode">
-            <option value="+92">🇵🇰 +92 (PK)</option>
-            <option value="+971">🇦🇪 +971 (UAE)</option>
-            <option value="+966">🇸🇦 +966 (KSA)</option>
-            <option value="+974">🇶🇦 +974 (QA)</option>
-            <option value="+44">🇬🇧 +44 (UK)</option>
-            <option value="+1">🇺🇸 +1 (US/CA)</option>
-            <option value="+91">🇮🇳 +91 (IN)</option>
-          </select>
-          <input id="profPhone" type="tel" placeholder="3001234567" />
-        </div>
-
-        <label for="profPassword">Apna Password Banayein / Darj Karein</label>
-        <input id="profPassword" type="password" placeholder="Kam az kam 4 characters ka password" style="margin-bottom:12px;" />
-
-        <div class="action-btns">
-          <button type="button" class="btn btn-primary" style="flex:1;" onclick="saveOrLoginProfile()">Save / Login Profile</button>
-          <button type="button" id="btnLogout" class="btn btn-danger hidden" onclick="logoutProfile()">Logout</button>
-        </div>
       </div>
+
+      <div id="myPostsList"></div>
     </section>
   </div>
 
@@ -381,78 +408,19 @@
     };
 
     const CATEGORIES = ["All", "Jobs", "Workers", "Rishta", "Buy & Sell", "Urgent Need"];
-    const STORAGE_POSTS_KEY = "zaroorat_hub_posts_v2";
-    const STORAGE_SAVED_KEY = "zaroorat_hub_saved_v2";
+    const STORAGE_POSTS_KEY = "zaroorat_hub_posts_v3";
+    const STORAGE_SAVED_KEY = "zaroorat_hub_saved_v3";
     const STORAGE_USERS_KEY = "zaroorat_hub_users_v1";
     const STORAGE_ACTIVE_USER_KEY = "zaroorat_hub_active_user_v1";
 
-    const DEFAULT_POSTS = [
-      {
-        id: 1,
-        hub: "Kasur & Okara Belt",
-        area: "Phool Nagar",
-        cat: "Jobs",
-        title: "Experienced FMCG Order Booker Required",
-        price: "Rs. 45,000 + Incentives",
-        phone: "03001234567",
-        desc: "Phool Nagar, Bhai Pheru aur aas-paas ke market route ke liye mehnati order booker chahiye.",
-        img: "",
-        authorName: ""
-      },
-      {
-        id: 2,
-        hub: "Kasur & Okara Belt",
-        area: "Pattoki",
-        cat: "Workers",
-        title: "2 Loader / Helper Workers Needed",
-        price: "Rs. 1,400 / Dihari",
-        phone: "03011234567",
-        desc: "Pattoki godam aur route loading ke liye foran 2 kaam karne wale workers chahiyein.",
-        img: "",
-        authorName: ""
-      },
-      {
-        id: 3,
-        hub: "Lahore Region",
-        area: "Manga Mandi",
-        cat: "Buy & Sell",
-        title: "Honda CD 70 Model 2023 For Sale",
-        price: "Rs. 118,000",
-        phone: "03211234567",
-        desc: "Saaf suthri bike, documents clear, Manga Mandi mein check ki ja sakti hai.",
-        img: "",
-        authorName: ""
-      },
-      {
-        id: 4,
-        hub: "Kasur & Okara Belt",
-        area: "Okara",
-        cat: "Urgent Need",
-        title: "Okara Se Sundar Tak Commercial Van Chahiye",
-        price: "Rs. 12,000 Negotiable",
-        phone: "03331234567",
-        desc: "Kal subah saman shift karne ke liye reliable van driver chahiye.",
-        img: "",
-        authorName: ""
-      },
-      {
-        id: 5,
-        hub: "Sindh",
-        area: "Gulshan-e-Iqbal",
-        cat: "Rishta",
-        title: "Educated Family Proposal — BS / Business Background",
-        price: "Verified Family Profile",
-        phone: "",
-        desc: "Karachi mein settled shareef aur parha likha rishta matloob (sirf serious families rabta karein).",
-        img: "",
-        authorName: ""
-      }
-    ];
+    const DEFAULT_POSTS = [];
 
     let activeCategory = "All";
     let photoEnabled = false;
     let uploadedPhotoData = "";
     let tempDpData = "";
+    let editingPostId = null;
+    let profileFormOpen = false;
     let posts = loadPosts();
     let savedIds = loadSaved();
     let users = loadUsers();
@@ -463,7 +431,7 @@
         const raw = localStorage.getItem(STORAGE_POSTS_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length) return parsed;
+          if (Array.isArray(parsed)) return parsed;
         }
       } catch (e) {}
       return [...DEFAULT_POSTS];
@@ -538,6 +506,7 @@
 
       populateAreas("filterHub", "filterArea", true);
       populateAreas("postHub", "postArea", false);
+      profileFormOpen = !activeUserKey;
       document.getElementById("savedCount").textContent = savedIds.length;
       renderCategoryPills();
       renderPosts();
@@ -597,6 +566,7 @@
       const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
 
       return posts.filter(p => {
+        if (p.disabled) return false;
         const hubOk = hub === "ALL" || p.hub === hub;
         const areaOk = area === "ALL" || p.area === area;
         const catOk = activeCategory === "All" || p.cat === activeCategory;
@@ -614,19 +584,33 @@
       const list = document.getElementById("postsList");
       const items = getFilteredPosts();
       if (!items.length) {
-        list.innerHTML = '<div class="card"><p style="font-size:13px;color:#475569;">Is search, location ya category mein abhi koi post nahi mili.</p></div>';
+        list.innerHTML = '<div class="card"><p style="font-size:13px;color:#475569;">Abhi koi active post mojood nahi hai. Nayi post ke liye + Post tab istemal karein.</p></div>';
         return;
       }
-      list.innerHTML = items.map(p => cardHTML(p)).join("");
+      list.innerHTML = items.map(p => cardHTML(p, false)).join("");
     }
 
-    function cardHTML(p) {
+    function cardHTML(p, isOwnerView) {
       const isSaved = savedIds.includes(p.id);
       const waUrl = formatWhatsAppLink(p.phone, p.title);
+      const soldBadge = p.disabled ? '<span class="badge badge-sold">Sold / Disabled</span>' : '';
+
+      const ownerActions = isOwnerView ? `
+        <button class="btn btn-light" onclick="startEditPost(${p.id})">Edit</button>
+        <button class="btn btn-warn" onclick="toggleDisablePost(${p.id})">${p.disabled ? "Enable" : "Sold / Disable"}</button>
+        <button class="btn btn-danger" onclick="deletePost(${p.id})">Delete</button>
+      ` : `
+        <button class="btn btn-light" onclick="toggleSave(${p.id})">${isSaved ? "Saved ✓" : "Save"}</button>
+        ${waUrl
+          ? `<a class="btn btn-wa" href="${waUrl}" target="_blank" rel="noopener">WhatsApp</a>`
+          : `<button class="btn btn-primary" onclick="showToast('Rabta request bhej di gayi hai')">Rabta</button>`
+        }
+      `;
+
       return `
         <div class="card">
           <div class="post-top">
-            <span class="badge">${p.cat}</span>
+            <div><span class="badge">${p.cat}</span>${soldBadge}</div>
             <span class="loc-tag">${p.area} (${p.hub})</span>
           </div>
           <div class="post-title">${p.title}</div>
@@ -635,13 +619,7 @@
           ${p.img ? `<img src="${p.img}" class="post-img" alt="Post photo" />` : ""}
           <div class="post-footer">
             <span class="price-tag">${p.price}</span>
-            <div class="action-btns">
-              <button class="btn btn-light" onclick="toggleSave(${p.id})">${isSaved ? "Saved ✓" : "Save"}</button>
-              ${waUrl
-                ? `<a class="btn btn-wa" href="${waUrl}" target="_blank" rel="noopener">WhatsApp</a>`
-                : `<button class="btn btn-primary" onclick="showToast('Rabta request bhej di gayi hai')">Rabta</button>`
-              }
-            </div>
+            <div class="action-btns">${ownerActions}</div>
           </div>
         </div>
       `;
@@ -672,7 +650,7 @@
       reader.readAsDataURL(file);
     }
 
-    function addPost() {
+    function addOrUpdatePost() {
       const hub = document.getElementById("postHub").value;
       const area = document.getElementById("postArea").value;
       const cat = document.getElementById("postCat").value;
@@ -688,6 +666,32 @@
 
       const activeUser = activeUserKey && users[activeUserKey] ? users[activeUserKey] : null;
 
+      if (editingPostId !== null) {
+        const idx = posts.findIndex(item => item.id === editingPostId);
+        if (idx !== -1) {
+          posts[idx] = {
+            ...posts[idx],
+            hub,
+            area,
+            cat,
+            title,
+            price,
+            phone,
+            desc,
+            img: photoEnabled ? (uploadedPhotoData || posts[idx].img || "") : ""
+          };
+        }
+        editingPostId = null;
+        resetPostForm();
+        saveState();
+        renderPosts();
+        renderSaved();
+        renderMyPosts();
+        switchTab("profile");
+        showToast("Post update ho gayi!");
+        return;
+      }
+
       posts.unshift({
         id: Date.now(),
         hub,
@@ -698,18 +702,89 @@
         phone: phone || (activeUser ? activeUser.fullPhone : ""),
         desc,
         img: photoEnabled ? uploadedPhotoData : "",
-        authorName: activeUser ? activeUser.name : ""
+        authorName: activeUser ? activeUser.name : "",
+        ownerKey: activeUser ? activeUser.fullPhone : "guest",
+        disabled: false
       });
 
       saveState();
+      resetPostForm();
+      switchTab("feed");
+      renderPosts();
+      renderMyPosts();
+      showToast("Aap ki post publish aur save ho gayi!");
+    }
+
+    function startEditPost(postId) {
+      const target = posts.find(item => item.id === postId);
+      if (!target) return;
+      editingPostId = postId;
+      document.getElementById("postFormHeading").textContent = "Post Edit Karein";
+      document.getElementById("btnSubmitPost").textContent = "Update Post";
+      document.getElementById("btnCancelEditPost").classList.remove("hidden");
+
+      if (LOCATIONS[target.hub]) {
+        document.getElementById("postHub").value = target.hub;
+        populateAreas("postHub", "postArea", false);
+        if ((LOCATIONS[target.hub] || []).includes(target.area)) {
+          document.getElementById("postArea").value = target.area;
+        }
+      }
+      document.getElementById("postCat").value = target.cat || "Jobs";
+      document.getElementById("postTitle").value = target.title || "";
+      document.getElementById("postPrice").value = target.price || "";
+      document.getElementById("postPhone").value = target.phone || "";
+      document.getElementById("postDesc").value = target.desc || "";
+
+      if (target.img) {
+        setPhotoMode(true);
+        uploadedPhotoData = target.img;
+        const img = document.getElementById("photoPreview");
+        img.src = target.img;
+        img.classList.remove("hidden");
+      } else {
+        setPhotoMode(false);
+      }
+
+      switchTab("post");
+    }
+
+    function cancelEditPost() {
+      editingPostId = null;
+      resetPostForm();
+      switchTab("profile");
+    }
+
+    function resetPostForm() {
+      document.getElementById("postFormHeading").textContent = "Nayi Zaroorat Post Karein";
+      document.getElementById("btnSubmitPost").textContent = "Post Publish Karein";
+      document.getElementById("btnCancelEditPost").classList.add("hidden");
       document.getElementById("postTitle").value = "";
       document.getElementById("postPrice").value = "";
       document.getElementById("postPhone").value = "";
       document.getElementById("postDesc").value = "";
       setPhotoMode(false);
-      switchTab("feed");
+    }
+
+    function toggleDisablePost(postId) {
+      const idx = posts.findIndex(item => item.id === postId);
+      if (idx === -1) return;
+      posts[idx].disabled = !posts[idx].disabled;
+      saveState();
       renderPosts();
-      showToast("Aap ki post publish aur save ho gayi!");
+      renderMyPosts();
+      showToast(posts[idx].disabled ? "Post Sold / Disabled kar di gayi" : "Post dobara Active kar di gayi");
+    }
+
+    function deletePost(postId) {
+      posts = posts.filter(item => item.id !== postId);
+      savedIds = savedIds.filter(id => id !== postId);
+      saveState();
+      document.getElementById("savedCount").textContent = savedIds.length;
+      renderPosts();
+      renderSaved();
+      renderMyPosts();
+      showToast("Post delete ho gayi");
     }
 
     function toggleSave(id) {
@@ -728,12 +803,12 @@
 
     function renderSaved() {
       const wrap = document.getElementById("savedList");
-      const savedPosts = posts.filter(p => savedIds.includes(p.id));
+      const savedPosts = posts.filter(p => savedIds.includes(p.id) && !p.disabled);
       if (!savedPosts.length) {
         wrap.innerHTML = '<div class="card"><p style="font-size:13px;color:#475569;">Abhi koi post save nahi ki gayi.</p></div>';
         return;
       }
-      wrap.innerHTML = savedPosts.map(p => cardHTML(p)).join("");
+      wrap.innerHTML = savedPosts.map(p => cardHTML(p, false)).join("");
     }
 
     function handleDpUpload(e) {
@@ -755,6 +830,11 @@
         const initials = (nameText || "ZH").trim().slice(0, 2).toUpperCase();
         circle.textContent = initials || "ZH";
       }
+    }
+
+    function toggleProfileEditForm() {
+      profileFormOpen = !profileFormOpen;
+      document.getElementById("profileFormBox").classList.toggle("hidden", !profileFormOpen);
     }
 
     function saveOrLoginProfile() {
@@ -790,9 +870,10 @@
         users[key] = updated;
         activeUserKey = key;
         tempDpData = updated.dp;
+        profileFormOpen = false;
         saveState();
         renderProfileUI();
-        showToast("Profile login aur update ho gayi!");
+        showToast("Profile save ho gayi!");
         return;
       }
 
@@ -812,14 +893,16 @@
       };
       users[key] = newUser;
       activeUserKey = key;
+      profileFormOpen = false;
       saveState();
       renderProfileUI();
-      showToast("Profile ban gayi aur save ho gayi!");
+      showToast("Profile ban gayi!");
     }
 
     function logoutProfile() {
       activeUserKey = "";
       tempDpData = "";
+      profileFormOpen = true;
       saveState();
       document.getElementById("profName").value = "";
       document.getElementById("profCity").value = "";
@@ -827,19 +910,35 @@
       document.getElementById("profPassword").value = "";
       document.getElementById("dpInput").value = "";
       renderProfileUI();
-      showToast("Profile logout ho gayi");
+      showToast("Logout ho gaya");
+    }
+
+    function renderMyPosts() {
+      const wrap = document.getElementById("myPostsList");
+      if (!activeUserKey || !users[activeUserKey]) {
+        wrap.innerHTML = "";
+        return;
+      }
+      const mine = posts.filter(p => p.ownerKey === activeUserKey);
+      if (!mine.length) {
+        wrap.innerHTML = "";
+        return;
+      }
+      wrap.innerHTML = mine.map(p => cardHTML(p, true)).join("");
     }
 
     function renderProfileUI() {
       const user = activeUserKey && users[activeUserKey] ? users[activeUserKey] : null;
-      const badgeBox = document.getElementById("profileBadgeBox");
+      const pencilBtn = document.getElementById("btnEditProfilePencil");
+      const formBox = document.getElementById("profileFormBox");
       const btnLogout = document.getElementById("btnLogout");
 
       if (user) {
         document.getElementById("profileDisplayTitle").textContent = user.name;
         document.getElementById("profileStatusText").textContent = `${user.fullPhone}${user.city ? " • " + user.city : ""}`;
-        badgeBox.classList.remove("hidden");
+        pencilBtn.classList.remove("hidden");
         btnLogout.classList.remove("hidden");
+        formBox.classList.toggle("hidden", !profileFormOpen);
         document.getElementById("profName").value = user.name || "";
         document.getElementById("profCity").value = user.city || "";
         document.getElementById("profCountryCode").value = user.code || "+92";
@@ -848,12 +947,14 @@
         tempDpData = user.dp || "";
         updateDpAvatar(user.dp, user.name);
       } else {
-        document.getElementById("profileDisplayTitle").textContent = "Apni Profile Banayein / Login Karein";
-        document.getElementById("profileStatusText").textContent = "Country code, phone number aur password likhein";
-        badgeBox.classList.add("hidden");
+        document.getElementById("profileDisplayTitle").textContent = "Profile Banayein / Login";
+        document.getElementById("profileStatusText").textContent = "Number aur password darj karein";
+        pencilBtn.classList.add("hidden");
         btnLogout.classList.add("hidden");
+        formBox.classList.remove("hidden");
         updateDpAvatar("", "ZH");
       }
+      renderMyPosts();
     }
 
     function switchTab(tab) {
