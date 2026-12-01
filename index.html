@@ -15,10 +15,25 @@
       top: 0;
       z-index: 20;
       box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
     }
     .brand-title { font-size: 21px; font-weight: 700; letter-spacing: 0.3px; }
     .brand-sub { font-size: 12px; color: #bfdbfe; margin-top: 3px; }
     .brand-by { font-size: 11px; color: #fde68a; font-weight: 600; margin-top: 2px; }
+    .refresh-btn {
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.28);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
 
     .container { max-width: 680px; margin: 14px auto; padding: 0 12px; }
     .card {
@@ -96,6 +111,7 @@
       text-decoration: none;
       display: inline-block;
     }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-primary { background: #1d4ed8; color: #fff; }
     .btn-wa { background: #15803d; color: #fff; }
     .btn-light { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
@@ -183,14 +199,19 @@
       font-size: 12px;
       font-weight: 700;
       z-index: 50;
+      text-align: center;
+      max-width: 90%;
     }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand-title">Zaroorat Hub</div>
-    <div class="brand-sub">Har Zaroorat Ek Jagah • Pakistan &amp; Global</div>
-    <div class="brand-by">App by Bao Zeeshan</div>
+    <div>
+      <div class="brand-title">Zaroorat Hub</div>
+      <div class="brand-sub">Har Zaroorat Ek Jagah • Pakistan &amp; Global</div>
+      <div class="brand-by">App by Bao Zeeshan</div>
+    </div>
+    <button type="button" class="refresh-btn" onclick="syncPostsFromCloud(true)">Refresh</button>
   </header>
 
   <div id="toast" class="toast hidden"></div>
@@ -355,6 +376,9 @@
   </nav>
 
   <script>
+    const SUPABASE_URL = "https://nuyaxfnusboytjyzurxn.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_RDhuJXpVx3CiHT8qYnD_TA_CjKTlnqn";
+
     const LOCATIONS = {
       "Lahore Region": [
         "Lahore", "Bhai Pheru", "Manga Mandi", "Sundar", "Raiwind", "Shahdara",
@@ -408,12 +432,10 @@
     };
 
     const CATEGORIES = ["All", "Jobs", "Workers", "Rishta", "Buy & Sell", "Urgent Need"];
-    const STORAGE_POSTS_KEY = "zaroorat_hub_posts_v3";
+    const STORAGE_POSTS_KEY = "zaroorat_hub_posts_cloud_cache_v1";
     const STORAGE_SAVED_KEY = "zaroorat_hub_saved_v3";
     const STORAGE_USERS_KEY = "zaroorat_hub_users_v1";
     const STORAGE_ACTIVE_USER_KEY = "zaroorat_hub_active_user_v1";
-
-    const DEFAULT_POSTS = [];
 
     let activeCategory = "All";
     let photoEnabled = false;
@@ -421,12 +443,55 @@
     let tempDpData = "";
     let editingPostId = null;
     let profileFormOpen = false;
-    let posts = loadPosts();
+    let isLoadingCloud = true;
+    let posts = loadPostsCache();
     let savedIds = loadSaved();
     let users = loadUsers();
     let activeUserKey = loadActiveUserKey();
 
-    function loadPosts() {
+    function sbHeaders(extra) {
+      return Object.assign({
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + SUPABASE_KEY,
+        "Content-Type": "application/json"
+      }, extra || {});
+    }
+
+    function mapRowFromDb(row) {
+      return {
+        id: Number(row.id),
+        hub: row.hub || "",
+        area: row.area || "",
+        cat: row.cat || "Jobs",
+        title: row.title || "",
+        price: row.price || "",
+        phone: row.phone || "",
+        desc: row.desc || "",
+        img: row.img || "",
+        authorName: row.author_name || "",
+        ownerKey: row.owner_key || "guest",
+        disabled: Boolean(row.disabled)
+      };
+    }
+
+    function mapPostToDb(post) {
+      return {
+        id: Number(post.id),
+        hub: post.hub,
+        area: post.area,
+        cat: post.cat,
+        title: post.title,
+        price: post.price,
+        phone: post.phone || "",
+        desc: post.desc,
+        img: post.img || "",
+        author_name: post.authorName || "",
+        owner_key: post.ownerKey || "guest",
+        disabled: Boolean(post.disabled)
+      };
+    }
+
+    function loadPostsCache() {
       try {
         const raw = localStorage.getItem(STORAGE_POSTS_KEY);
         if (raw) {
@@ -434,7 +499,7 @@
           if (Array.isArray(parsed)) return parsed;
         }
       } catch (e) {}
-      return [...DEFAULT_POSTS];
+      return [];
     }
 
     function loadSaved() {
@@ -467,13 +532,60 @@
       }
     }
 
-    function saveState() {
+    function saveLocalState() {
       try {
         localStorage.setItem(STORAGE_POSTS_KEY, JSON.stringify(posts));
         localStorage.setItem(STORAGE_SAVED_KEY, JSON.stringify(savedIds));
         localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(users));
         localStorage.setItem(STORAGE_ACTIVE_USER_KEY, activeUserKey || "");
       } catch (e) {}
+    }
+
+    async function syncPostsFromCloud(manual) {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/posts?select=*&order=id.desc`, {
+          method: "GET",
+          headers: sbHeaders()
+        });
+        if (!res.ok) throw new Error("Fetch failed");
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          posts = data.map(mapRowFromDb);
+          saveLocalState();
+        }
+        isLoadingCloud = false;
+        renderPosts();
+        renderSaved();
+        renderMyPosts();
+        if (manual) showToast("Posts refresh ho gayin!");
+      } catch (e) {
+        isLoadingCloud = false;
+        renderPosts();
+        renderSaved();
+        renderMyPosts();
+        if (manual) showToast("Internet ya database check karein");
+      }
+    }
+
+    function compressImageFile(file, maxWidth, quality) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = () => resolve(reader.result);
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
     }
 
     function formatWhatsAppLink(phone, title) {
@@ -512,6 +624,7 @@
       renderPosts();
       renderSaved();
       renderProfileUI();
+      syncPostsFromCloud(false);
     }
 
     function populateAreas(hubId, areaId, includeAll) {
@@ -584,7 +697,10 @@
       const list = document.getElementById("postsList");
       const items = getFilteredPosts();
       if (!items.length) {
-        list.innerHTML = '<div class="card"><p style="font-size:13px;color:#475569;">Abhi koi active post mojood nahi hai. Nayi post ke liye + Post tab istemal karein.</p></div>';
+        const msg = isLoadingCloud
+          ? "Posts load ho rahi hain..."
+          : "Abhi koi active post mojood nahi hai. Nayi post ke liye + Post tab istemal karein.";
+        list.innerHTML = `<div class="card"><p style="font-size:13px;color:#475569;">${msg}</p></div>`;
         return;
       }
       list.innerHTML = items.map(p => cardHTML(p, false)).join("");
@@ -637,20 +753,16 @@
       }
     }
 
-    function previewPhoto(e) {
+    async function previewPhoto(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        uploadedPhotoData = reader.result;
-        const img = document.getElementById("photoPreview");
-        img.src = uploadedPhotoData;
-        img.classList.remove("hidden");
-      };
-      reader.readAsDataURL(file);
+      uploadedPhotoData = await compressImageFile(file, 900, 0.72);
+      const img = document.getElementById("photoPreview");
+      img.src = uploadedPhotoData;
+      img.classList.remove("hidden");
     }
 
-    function addOrUpdatePost() {
+    async function addOrUpdatePost() {
       const hub = document.getElementById("postHub").value;
       const area = document.getElementById("postArea").value;
       const cat = document.getElementById("postCat").value;
@@ -664,55 +776,78 @@
         return;
       }
 
+      const submitBtn = document.getElementById("btnSubmitPost");
+      submitBtn.disabled = true;
       const activeUser = activeUserKey && users[activeUserKey] ? users[activeUserKey] : null;
 
-      if (editingPostId !== null) {
-        const idx = posts.findIndex(item => item.id === editingPostId);
-        if (idx !== -1) {
-          posts[idx] = {
-            ...posts[idx],
-            hub,
-            area,
-            cat,
-            title,
-            price,
-            phone,
-            desc,
-            img: photoEnabled ? (uploadedPhotoData || posts[idx].img || "") : ""
-          };
+      try {
+        if (editingPostId !== null) {
+          const idx = posts.findIndex(item => item.id === editingPostId);
+          if (idx !== -1) {
+            const updatedPost = {
+              ...posts[idx],
+              hub,
+              area,
+              cat,
+              title,
+              price,
+              phone,
+              desc,
+              img: photoEnabled ? (uploadedPhotoData || posts[idx].img || "") : ""
+            };
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/posts?id=eq.${editingPostId}`, {
+              method: "PATCH",
+              headers: sbHeaders({ "Prefer": "return=minimal" }),
+              body: JSON.stringify(mapPostToDb(updatedPost))
+            });
+            if (!res.ok) throw new Error("Update failed");
+            posts[idx] = updatedPost;
+          }
+          editingPostId = null;
+          resetPostForm();
+          saveLocalState();
+          renderPosts();
+          renderSaved();
+          renderMyPosts();
+          switchTab("profile");
+          showToast("Post online update ho gayi!");
+          return;
         }
-        editingPostId = null;
+
+        const newPost = {
+          id: Date.now(),
+          hub,
+          area,
+          cat,
+          title,
+          price,
+          phone: phone || (activeUser ? activeUser.fullPhone : ""),
+          desc,
+          img: photoEnabled ? uploadedPhotoData : "",
+          authorName: activeUser ? activeUser.name : "",
+          ownerKey: activeUser ? activeUser.fullPhone : "guest",
+          disabled: false
+        };
+
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/posts`, {
+          method: "POST",
+          headers: sbHeaders({ "Prefer": "return=minimal" }),
+          body: JSON.stringify(mapPostToDb(newPost))
+        });
+        if (!res.ok) throw new Error("Insert failed");
+
+        posts.unshift(newPost);
+        saveLocalState();
         resetPostForm();
-        saveState();
+        switchTab("feed");
         renderPosts();
-        renderSaved();
         renderMyPosts();
-        switchTab("profile");
-        showToast("Post update ho gayi!");
-        return;
+        showToast("Post publish ho gayi — ab har phone par show hogi!");
+      } catch (e) {
+        showToast("Post save nahi hui, Supabase table ya internet check karein");
+      } finally {
+        submitBtn.disabled = false;
       }
-
-      posts.unshift({
-        id: Date.now(),
-        hub,
-        area,
-        cat,
-        title,
-        price,
-        phone: phone || (activeUser ? activeUser.fullPhone : ""),
-        desc,
-        img: photoEnabled ? uploadedPhotoData : "",
-        authorName: activeUser ? activeUser.name : "",
-        ownerKey: activeUser ? activeUser.fullPhone : "guest",
-        disabled: false
-      });
-
-      saveState();
-      resetPostForm();
-      switchTab("feed");
-      renderPosts();
-      renderMyPosts();
-      showToast("Aap ki post publish aur save ho gayi!");
     }
 
     function startEditPost(postId) {
@@ -766,25 +901,45 @@
       setPhotoMode(false);
     }
 
-    function toggleDisablePost(postId) {
+    async function toggleDisablePost(postId) {
       const idx = posts.findIndex(item => item.id === postId);
       if (idx === -1) return;
-      posts[idx].disabled = !posts[idx].disabled;
-      saveState();
-      renderPosts();
-      renderMyPosts();
-      showToast(posts[idx].disabled ? "Post Sold / Disabled kar di gayi" : "Post dobara Active kar di gayi");
+      const nextDisabled = !posts[idx].disabled;
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/posts?id=eq.${postId}`, {
+          method: "PATCH",
+          headers: sbHeaders({ "Prefer": "return=minimal" }),
+          body: JSON.stringify({ disabled: nextDisabled })
+        });
+        if (!res.ok) throw new Error("Patch failed");
+        posts[idx].disabled = nextDisabled;
+        saveLocalState();
+        renderPosts();
+        renderMyPosts();
+        showToast(nextDisabled ? "Post Sold / Disabled kar di gayi" : "Post dobara Active kar di gayi");
+      } catch (e) {
+        showToast("Status update nahi ho saka");
+      }
     }
 
-    function deletePost(postId) {
-      posts = posts.filter(item => item.id !== postId);
-      savedIds = savedIds.filter(id => id !== postId);
-      saveState();
-      document.getElementById("savedCount").textContent = savedIds.length;
-      renderPosts();
-      renderSaved();
-      renderMyPosts();
-      showToast("Post delete ho gayi");
+    async function deletePost(postId) {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/posts?id=eq.${postId}`, {
+          method: "DELETE",
+          headers: sbHeaders({ "Prefer": "return=minimal" })
+        });
+        if (!res.ok) throw new Error("Delete failed");
+        posts = posts.filter(item => item.id !== postId);
+        savedIds = savedIds.filter(id => id !== postId);
+        saveLocalState();
+        document.getElementById("savedCount").textContent = savedIds.length;
+        renderPosts();
+        renderSaved();
+        renderMyPosts();
+        showToast("Post har jagah se delete ho gayi");
+      } catch (e) {
+        showToast("Post delete nahi ho saki");
+      }
     }
 
     function toggleSave(id) {
@@ -795,7 +950,7 @@
         savedIds.push(id);
         showToast("Post Saved mein mehfooz ho gayi");
       }
-      saveState();
+      saveLocalState();
       document.getElementById("savedCount").textContent = savedIds.length;
       renderPosts();
       renderSaved();
@@ -811,15 +966,11 @@
       wrap.innerHTML = savedPosts.map(p => cardHTML(p, false)).join("");
     }
 
-    function handleDpUpload(e) {
+    async function handleDpUpload(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        tempDpData = reader.result;
-        updateDpAvatar(tempDpData, document.getElementById("profName").value.trim());
-      };
-      reader.readAsDataURL(file);
+      tempDpData = await compressImageFile(file, 320, 0.78);
+      updateDpAvatar(tempDpData, document.getElementById("profName").value.trim());
     }
 
     function updateDpAvatar(dpSrc, nameText) {
@@ -871,7 +1022,7 @@
         activeUserKey = key;
         tempDpData = updated.dp;
         profileFormOpen = false;
-        saveState();
+        saveLocalState();
         renderProfileUI();
         showToast("Profile save ho gayi!");
         return;
@@ -894,7 +1045,7 @@
       users[key] = newUser;
       activeUserKey = key;
       profileFormOpen = false;
-      saveState();
+      saveLocalState();
       renderProfileUI();
       showToast("Profile ban gayi!");
     }
@@ -903,7 +1054,7 @@
       activeUserKey = "";
       tempDpData = "";
       profileFormOpen = true;
-      saveState();
+      saveLocalState();
       document.getElementById("profName").value = "";
       document.getElementById("profCity").value = "";
       document.getElementById("profPhone").value = "";
@@ -969,7 +1120,7 @@
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
+      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2400);
     }
 
     init();
